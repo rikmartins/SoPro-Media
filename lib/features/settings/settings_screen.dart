@@ -51,7 +51,7 @@ class SettingsScreen extends ConsumerWidget {
               const SettingsSectionTitle('Perfis'),
               const ProfilesSection(),
               const SettingsSectionTitle('Aparência'),
-              RadioGroup<ThemePreference>(
+              DpadRadioGroup<ThemePreference>(
                 groupValue: settings.theme,
                 onChanged: (theme) {
                   if (theme == null) return;
@@ -73,7 +73,7 @@ class SettingsScreen extends ConsumerWidget {
                 'antes de arrancar e durante a reprodução. Aplica-se ao '
                 'próximo canal ou filme que abrires.',
               ),
-              RadioGroup<BufferProfile>(
+              DpadRadioGroup<BufferProfile>(
                 groupValue: settings.bufferProfile,
                 onChanged: (profile) {
                   if (profile == null) return;
