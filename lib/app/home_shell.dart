@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../features/epg/guide_screen.dart';
 import '../features/live_tv/live_tv_screen.dart';
+import '../features/recordings/recordings_screen.dart';
 import '../features/series/series_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/vod/movies_screen.dart';
 import 'widgets/brand.dart';
 
-/// Navegação principal: TV, Guia, Filmes, Séries e Definições.
+/// Navegação principal: TV, Guia, Gravações, Filmes,
+/// Séries e Definições.
 ///
 /// Barra lateral em ecrãs largos (TV, desktop) e barra inferior no
 /// telemóvel. Cada secção é construída só na primeira visita e depois fica
@@ -28,6 +30,7 @@ class _HomeShellState extends State<HomeShell> {
       selected: Icons.view_timeline,
       label: 'Guia',
     ),
+    (icon: Icons.history, selected: Icons.history, label: 'Gravações'),
     (icon: Icons.movie_outlined, selected: Icons.movie, label: 'Filmes'),
     (
       icon: Icons.video_library_outlined,
@@ -52,8 +55,9 @@ class _HomeShellState extends State<HomeShell> {
   Widget _buildSection(int index) => switch (index) {
     0 => const LiveTvScreen(),
     1 => const GuideScreen(),
-    2 => const MoviesScreen(),
-    3 => const SeriesScreen(),
+    2 => const RecordingsScreen(),
+    3 => const MoviesScreen(),
+    4 => const SeriesScreen(),
     _ => const SettingsScreen(),
   };
 
@@ -81,6 +85,8 @@ class _HomeShellState extends State<HomeShell> {
                 onDestinationSelected: _select,
                 labelType: NavigationRailLabelType.all,
                 groupAlignment: -0.9,
+                // Num ecrã baixo as secções não cabem todas.
+                scrollable: true,
                 leading: const Padding(
                   padding: EdgeInsets.only(top: 8, bottom: 12),
                   child: BrandIcon(),

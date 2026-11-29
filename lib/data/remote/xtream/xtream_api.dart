@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import '../../../core/utils/json_object_splitter.dart';
 import '../../../core/utils/json_values.dart';
 import '../../local/models/account_info.dart';
+import '../../local/models/epg_programme.dart';
 import '../../sources/series_episode.dart';
 import '../../sources/credentials.dart';
 import '../../sources/source_exception.dart';
@@ -105,6 +106,26 @@ class XtreamApi {
       cancelToken,
     );
     return body is Map<String, dynamic> ? mapSeriesEpisodes(body) : const [];
+  }
+
+  /// O guia de um canal, com o passado, reduzido ao que está gravado
+  /// (`get_simple_data_table`). Ver [mapArchiveListings].
+  Future<List<EpgProgramme>> archiveListings(
+    int streamId, {
+    required DateTime now,
+    required int days,
+    CancelToken? cancelToken,
+  }) async {
+    final body = await _getJson(
+      _playerApi({
+        'action': 'get_simple_data_table',
+        'stream_id': '$streamId',
+      }),
+      cancelToken,
+    );
+    return body is Map<String, dynamic>
+        ? mapArchiveListings(body, now: now, days: days)
+        : const [];
   }
 
   /// Descarrega uma ação de lista ([XtreamAction]) e emite os itens um a um,

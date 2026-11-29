@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import '../../../core/utils/json_values.dart';
 import '../../local/models/account_info.dart';
+import '../../local/models/epg_programme.dart';
 import '../../local/models/live_channel.dart';
 import '../../local/models/media_category.dart';
 import '../../local/models/tv_series.dart';
@@ -55,6 +58,54 @@ List<SeriesEpisode> mapSeriesEpisodes(Map<String, dynamic> body) {
         : a.number.compareTo(b.number),
   );
   return episodes;
+}
+
+/// `epg_listings` do `get_simple_data_table`: só os programas já acabados
+/// que se podem rever, do mais recente para o mais antigo.
+///
+/// Conta o `has_archive` do painel; se não o mandar, contam os que começaram
+/// há menos de [days] dias. Os títulos vêm em base64.
+List<EpgProgramme> mapArchiveListings(
+  Map<String, dynamic> body, {
+  required DateTime now,
+  required int days,
+}) {
+  final listings = body['epg_listings'];
+  if (listings is! List<Object?>) return const [];
+  final oldest = now.subtract(Duration(days: days));
+
+  // Há painéis que repetem programas: fica um por hora de início.
+  final byStart = <DateTime, EpgProgramme>{};
+  for (final item in listings) {
+    if (item is! Map<String, dynamic>) continue;
+    final start = asEpochSeconds(item['start_timestamp'])?.toLocal();
+    final stop = asEpochSeconds(item['stop_timestamp'])?.toLocal();
+    if (start == null || stop == null || !stop.isAfter(start)) continue;
+    if (stop.isAfter(now)) continue;
+    final recorded = item.containsKey('has_archive')
+        ? asBool(item['has_archive'])
+        : start.isAfter(oldest);
+    if (!recorded) continue;
+
+    byStart[start] = EpgProgramme()
+      ..channelKey = 0
+      ..start = start
+      ..stop = stop
+      ..title = _base64Text(item['title']) ?? 'Sem título'
+      ..description = _base64Text(item['description']);
+  }
+  return byStart.values.toList()..sort((a, b) => b.start.compareTo(a.start));
+}
+
+/// Texto em base64; se não o for, fica como veio.
+String? _base64Text(Object? value) {
+  final raw = asString(value);
+  if (raw == null) return null;
+  try {
+    return asString(utf8.decode(base64.decode(base64.normalize(raw))));
+  } on FormatException {
+    return raw;
+  }
 }
 
 MediaCategory? mapCategory(

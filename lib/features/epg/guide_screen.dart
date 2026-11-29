@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -6,18 +5,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar_community/isar.dart';
 
 import '../../app/providers.dart';
-import '../../app/session_controller.dart';
 import '../../app/widgets/section_scaffold.dart';
 import '../../core/utils/time_format.dart';
 import '../../data/local/models/epg_programme.dart';
 import '../../data/local/models/live_channel.dart';
 import '../../data/local/models/media_category.dart';
 import '../../data/local/models/sync_state.dart';
-import '../../data/sources/source_exception.dart';
 import '../catalog/category_providers.dart';
 import '../catalog/widgets/artwork.dart';
 import '../catalog/widgets/category_list.dart';
 import '../live_tv/live_tv_providers.dart';
+import '../player/play_recording.dart';
 import '../player/player_screen.dart';
 import 'epg_providers.dart';
 
@@ -674,44 +672,11 @@ Future<void> _showProgramme(
     case _Action.live:
       _playLive(context, ids, index);
     case _Action.recording:
-      await _playRecording(context, ref, channel, programme);
+      await playRecording(context, ref, channel, programme);
   }
 }
 
 enum _Action { live, recording }
-
-Future<void> _playRecording(
-  BuildContext context,
-  WidgetRef ref,
-  LiveChannel channel,
-  EpgProgramme programme,
-) async {
-  final client = ref.read(sourceClientProvider);
-  if (client == null) return;
-  final messenger = ScaffoldMessenger.of(context);
-  final navigator = Navigator.of(context);
-  try {
-    final request = await client.catchup(channel.id, programme);
-    if (request == null) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Gravação não disponível')),
-      );
-      return;
-    }
-    unawaited(
-      navigator.push(
-        MaterialPageRoute<void>(
-          builder: (_) => PlayerScreen.vod(
-            title: '${channel.name} · ${programme.title}',
-            request: request,
-          ),
-        ),
-      ),
-    );
-  } on SourceException catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text(e.message)));
-  }
-}
 
 String _dayName(DateTime time, DateTime now) {
   final local = time.toLocal();

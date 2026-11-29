@@ -95,6 +95,10 @@ abstract interface class SourceClient {
   /// se o canal a tiver. null = o servidor não tem.
   Future<PlaybackRequest?> catchup(int channelId, EpgProgramme programme);
 
+  /// O que o servidor tem gravado de um canal, do mais recente para o mais
+  /// antigo. Cada um toca-se com [catchup].
+  Future<List<EpgProgramme>> recordings(int channelId);
+
   /// O servidor guarda o progresso de cada episódio: depois de ver um, a
   /// lista tem de ser pedida outra vez.
   bool get tracksProgress;

@@ -111,6 +111,9 @@ class _FakeSource implements SourceClient {
   ) async => null;
 
   @override
+  Future<List<EpgProgramme>> recordings(int channelId) async => const [];
+
+  @override
   bool get tracksProgress => false;
 
   @override

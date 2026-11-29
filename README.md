@@ -58,6 +58,8 @@ e Windows.
 - **Favoritos**: clique longo num canal (botão direito no computador, ou a
   estrela na pré-visualização com o comando). Aparecem no grupo
   *Favoritos*, no topo da lista de grupos da TV e do Guia.
+- **Gravações** (Xtream): os canais que o fornecedor grava e, em cada um,
+  os programas que se podem rever, dia a dia.
 - **Guia** em grelha: canais em linhas e o tempo na horizontal, de ontem
   até daqui a três dias. Num programa a dar: ver em direto ou, se o canal
   tiver catch-up, do início; nos que já passaram, a gravação.

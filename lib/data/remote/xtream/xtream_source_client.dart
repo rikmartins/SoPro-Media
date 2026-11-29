@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:isar_community/isar.dart';
 
 import '../../local/models/account_info.dart';
@@ -7,6 +9,7 @@ import '../../local/models/vod_movie.dart';
 import '../../sources/credentials.dart';
 import '../../sources/series_episode.dart';
 import '../../sources/source_client.dart';
+import 'recording_slots.dart';
 import 'xtream_api.dart';
 import 'xtream_stream_urls.dart';
 
@@ -73,6 +76,27 @@ class XtreamSourceClient implements SourceClient {
         minutes < 1 ? 1 : minutes,
       ),
     );
+  }
+
+  /// Pelo guia do canal no servidor; sem guia, em blocos de uma hora, para
+  /// a gravação não ficar inacessível.
+  @override
+  Future<List<EpgProgramme>> recordings(int channelId) async {
+    final channel = isar.liveChannels.getSync(channelId);
+    if (channel == null || !channel.hasCatchup) return const [];
+    final days = math.max(channel.catchupDays, 1);
+    final now = DateTime.now();
+    final api = XtreamApi(credentials);
+    try {
+      final listed = await api.archiveListings(
+        channelId,
+        now: now,
+        days: days,
+      );
+      return listed.isNotEmpty ? listed : hourlySlots(now: now, days: days);
+    } finally {
+      api.close();
+    }
   }
 
   @override

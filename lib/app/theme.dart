@@ -74,6 +74,19 @@ ThemeData _buildTheme(Brightness brightness) {
       space: 1,
       thickness: 1,
     ),
+    // Seis secções num telemóvel estreito: a letra normal partia
+    // "Gravações" e "Definições" em duas linhas.
+    navigationBarTheme: NavigationBarThemeData(
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (states) => TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w500,
+          color: states.contains(WidgetState.selected)
+              ? scheme.onSurface
+              : scheme.onSurfaceVariant,
+        ),
+      ),
+    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       border: OutlineInputBorder(
