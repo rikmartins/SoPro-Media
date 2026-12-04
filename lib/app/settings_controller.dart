@@ -17,6 +17,12 @@ class SettingsController extends Notifier<AppSettings> {
 
   void setDirectDecoding(bool value) => _save((s) => s.directDecoding = value);
 
+  void setKeepDisplayRate(bool value) =>
+      _save((s) => s.keepDisplayRate = value);
+
+  void setPlayerEngine(PlayerEngine engine) =>
+      _save((s) => s.playerEngine = engine);
+
   /// Copia o estado atual antes de mudar um campo: um `AppSettings()` novo
   /// repunha os outros campos nos valores por omissão.
   void _save(void Function(AppSettings settings) change) {
@@ -24,7 +30,9 @@ class SettingsController extends Notifier<AppSettings> {
       ..bufferProfile = state.bufferProfile
       ..theme = state.theme
       ..vpnWholeDevice = state.vpnWholeDevice
-      ..directDecoding = state.directDecoding;
+      ..directDecoding = state.directDecoding
+      ..keepDisplayRate = state.keepDisplayRate
+      ..playerEngine = state.playerEngine;
     change(updated);
 
     final isar = ref.read(mainIsarProvider);

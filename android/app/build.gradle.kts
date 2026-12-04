@@ -55,11 +55,15 @@ android {
     //   flutter build appbundle --flavor play
     flavorDimensions += "device"
     productFlavors {
+        // O APK só leva o Flutter para ARM (--target-platform no CI): as
+        // bibliotecas x86 do libmpv e do VLC eram peso morto.
         create("mobile") {
             dimension = "device"
+            ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
         }
         create("tv") {
             dimension = "device"
+            ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
         }
         create("play") {
             dimension = "device"
@@ -90,8 +94,19 @@ android {
         }
     }
 
+    // O libmpv (media_kit) e o libVLC trazem os dois a libc++ do NDK.
+    packaging {
+        jniLibs {
+            pickFirsts += "lib/**/libc++_shared.so"
+        }
+    }
+
     buildTypes {
         release {
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             // Sem key.properties (máquina de desenvolvimento) assina com a
             // chave de debug para o `flutter run --release` funcionar. O
             // workflow de release recusa-se a compilar sem a chave real: o

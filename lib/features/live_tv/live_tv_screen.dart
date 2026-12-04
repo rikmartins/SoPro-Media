@@ -34,6 +34,10 @@ class LiveTvScreen extends ConsumerStatefulWidget {
   /// um (o Xtream costuma aceitar só uma).
   static const previewDebounce = Duration(milliseconds: 350);
 
+  /// Ao voltar do ecrã inteiro com um leitor que não partilha o vídeo:
+  /// tempo para o servidor ver a ligação do ecrã inteiro fechada.
+  static const reopenDelay = Duration(milliseconds: 600);
+
   @override
   ConsumerState<LiveTvScreen> createState() => _LiveTvScreenState();
 }
@@ -91,8 +95,8 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
     }
   }
 
-  /// O perfil de buffer e a descodificação aplicam-se quando o player é
-  /// criado: mudá-los nas definições cria outro no próximo canal. (A
+  /// O perfil de buffer, a descodificação e o leitor aplicam-se quando o
+  /// player é criado: mudá-los nas definições cria outro no próximo canal. (A
   /// pré-visualização já está fechada: as definições são outra secção.)
   void _discardSession() {
     _openTimer?.cancel();
@@ -119,6 +123,10 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
     final session = _ensureSession();
     setState(() => _selected = ids[index]);
     _fullScreen = true;
+    if (!session.sharesView) {
+      await _openFullScreenAlone(ids, index, session);
+      return;
+    }
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => PlayerScreen.live(
@@ -133,6 +141,38 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
     // No ecrã inteiro pode ter mudado de canal: a lista e a
     // pré-visualização ficam no canal que estava a ver.
     setState(() => _selected = session.liveChannel.value ?? _selected);
+  }
+
+  /// O vídeo do ExoPlayer e do VLC não pode estar em dois sítios: a
+  /// pré-visualização fecha (e larga a ligação ao servidor) antes de o ecrã
+  /// inteiro abrir o canal, e volta a abri-lo no fim.
+  Future<void> _openFullScreenAlone(
+    List<int> ids,
+    int index,
+    PlaybackSession session,
+  ) async {
+    var last = ids[index];
+    setState(() => _session = null);
+    await session.stop();
+    session.dispose();
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PlayerScreen.live(
+          channelIds: ids,
+          initialIndex: index,
+          onChannelChanged: (id) => last = id,
+        ),
+      ),
+    );
+    _fullScreen = false;
+    if (!mounted) return;
+    setState(() {
+      _selected = last;
+      _ensureSession();
+    });
+    // O ecrã inteiro ainda está a fechar o stream dele.
+    _openTimer = Timer(LiveTvScreen.reopenDelay, () => _play(last));
   }
 
   /// Para o stream (e liberta a ligação ao servidor).
@@ -156,7 +196,9 @@ class _LiveTvScreenState extends ConsumerState<LiveTvScreen> {
   @override
   Widget build(BuildContext context) {
     ref.listen(
-      settingsProvider.select((s) => (s.bufferProfile, s.directDecoding)),
+      settingsProvider.select(
+        (s) => (s.bufferProfile, s.directDecoding, s.playerEngine),
+      ),
       (_, _) => _discardSession(),
     );
     return PopScope(

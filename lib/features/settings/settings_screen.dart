@@ -18,6 +18,8 @@ import '../../data/local/models/app_settings.dart';
 import '../../data/local/models/sync_state.dart';
 import '../../data/sources/credentials.dart';
 import '../player/buffer_profiles.dart';
+import '../player/display_rate.dart';
+import '../player/player_engines.dart';
 import 'widgets/app_update_section.dart';
 import 'widgets/profiles_section.dart';
 import 'widgets/settings_tiles.dart';
@@ -29,6 +31,7 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
+    final mpv = settings.playerEngine == PlayerEngine.mpv;
     final syncing = ref.watch(syncControllerProvider).isRunning;
 
     // Conta e estado da lista mudam no fim de cada etapa de sincronização.
@@ -77,9 +80,7 @@ class SettingsScreen extends ConsumerWidget {
                 groupValue: settings.bufferProfile,
                 onChanged: (profile) {
                   if (profile == null) return;
-                  ref
-                      .read(settingsProvider.notifier)
-                      .setBufferProfile(profile);
+                  ref.read(settingsProvider.notifier).setBufferProfile(profile);
                 },
                 child: Column(
                   children: [
@@ -92,7 +93,7 @@ class SettingsScreen extends ConsumerWidget {
                   ],
                 ),
               ),
-              if (Platform.isAndroid)
+              if (Platform.isAndroid && mpv)
                 SwitchListTile(
                   value: settings.directDecoding,
                   onChanged: (value) => ref
@@ -106,6 +107,58 @@ class SettingsScreen extends ConsumerWidget {
                     'Se o vídeo ficar preto, desliga.',
                   ),
                 ),
+              if (isAndroidTv && mpv)
+                SwitchListTile(
+                  value: !settings.keepDisplayRate,
+                  onChanged: (value) {
+                    ref
+                        .read(settingsProvider.notifier)
+                        .setKeepDisplayRate(!value);
+                    if (!value) displayRate.reset();
+                  },
+                  title: const Text('Ajustar a frequência do ecrã ao vídeo'),
+                  subtitle: const Text(
+                    'Põe a TV a 50 Hz nos canais a 25 ou 50 imagens por '
+                    'segundo (e a 24 Hz nos filmes que o pedem), para o '
+                    'movimento não dar saltos. Ao mudar, a imagem pode ficar '
+                    'preta um segundo. Desliga se a TV não lidar bem com '
+                    'isso.',
+                  ),
+                ),
+              if (Platform.isAndroid) ...[
+                const SettingsSectionTitle('Leitor de vídeo'),
+                const SettingsHint(
+                  'Se o vídeo não estiver fluido (sobretudo no desporto), '
+                  'experimenta outro. Aplica-se ao próximo canal ou filme '
+                  'que abrires.',
+                ),
+                DpadRadioGroup<PlayerEngine>(
+                  groupValue: settings.playerEngine,
+                  onChanged: (engine) {
+                    if (engine == null) return;
+                    ref.read(settingsProvider.notifier).setPlayerEngine(engine);
+                    // A frequência que o mpv impôs ao ecrã fica para trás.
+                    if (engine != PlayerEngine.mpv) displayRate.reset();
+                  },
+                  child: Column(
+                    children: [
+                      for (final engine in PlayerEngine.values)
+                        RadioListTile<PlayerEngine>(
+                          value: engine,
+                          title: Text(engine.label),
+                          subtitle: Text(engine.description),
+                        ),
+                    ],
+                  ),
+                ),
+                if (isAndroidTv && !mpv)
+                  const SettingsHint(
+                    'Para os canais a 25 ou 50 imagens por segundo ficarem '
+                    'fluidos, a box deve pôr a TV a 50 Hz: nas definições da '
+                    'box (Ecrã e som), põe "Corresponder à taxa de '
+                    'fotogramas" em "Sempre".',
+                  ),
+              ],
               // A Play Store só aceita VPN em apps que são uma VPN.
               if (!isPlayStoreBuild) ...[
                 const SettingsSectionTitle('VPN'),

@@ -25,6 +25,11 @@ import 'package:iptv_app/features/player/player_screen.dart';
 // Sem libmpv nem Isar no `flutter test`: o player e o catálogo são falsos.
 
 class _FakeSession implements PlaybackSession {
+  _FakeSession({this.sharesView = true});
+
+  @override
+  final bool sharesView;
+
   final opened = <String>[];
   final failures = <String>[];
   var stops = 0;
@@ -142,10 +147,13 @@ EpgProgramme _programme(String title, int startHour, int startMinute) {
     ..description = 'Descrição de $title';
 }
 
+/// [created]: com ele, cada sessão é nova e não partilha o vídeo (ExoPlayer
+/// e VLC); sem ele, é sempre a mesma (mpv).
 Future<_FakeSession> _pump(
   WidgetTester tester,
   Size size, {
   Set<int> refused = const {},
+  List<_FakeSession>? created,
 }) async {
   tester.view
     ..physicalSize = size
@@ -177,9 +185,14 @@ Future<_FakeSession> _pump(
         nowNextProvider.overrideWith((ref, epg) => NowNext(current, next)),
         channelScheduleProvider.overrideWith((ref, epg) => [current, next]),
         sourceClientProvider.overrideWithValue(_FakeSource(refused)),
-        playbackSessionFactoryProvider.overrideWithValue(
-          ({required bool live}) => session,
-        ),
+        playbackSessionFactoryProvider.overrideWithValue(({
+          required bool live,
+        }) {
+          if (created == null) return session;
+          final fresh = _FakeSession(sharesView: false);
+          created.add(fresh);
+          return fresh;
+        }),
       ],
       child: const MaterialApp(home: Scaffold(body: LiveTvScreen())),
     ),
@@ -291,5 +304,45 @@ void main() {
     await tester.pump();
     expect(session.opened, ['http://iptv.test/live/u/p/1.ts']);
     expect(find.textContaining('sem sintonizadores livres'), findsNothing);
+  });
+
+  testWidgets('leitor que não partilha o vídeo: o ecrã inteiro abre o '
+      'canal de novo e, ao voltar, a pré-visualização também', (tester) async {
+    final created = <_FakeSession>[];
+    await _pump(tester, const Size(1600, 900), created: created);
+
+    await tester.tap(find.text('Canal 2'));
+    await tester.pump(LiveTvScreen.previewDebounce);
+    expect(created, hasLength(1));
+    final preview = created.single;
+    expect(preview.opened, ['http://iptv.test/live/u/p/2.ts']);
+
+    // O ecrã inteiro mostra o indicador de carregamento (o stream falso
+    // nunca avisa que acabou): sem pumpAndSettle.
+    await tester.tap(find.text('Canal 2'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.byType(PlayerScreen), findsOneWidget);
+    expect(preview.stops, 1, reason: 'larga a ligação antes do ecrã inteiro');
+    expect(preview.disposed, isTrue);
+    expect(created, hasLength(2));
+    final full = created[1];
+    expect(full.opened, ['http://iptv.test/live/u/p/2.ts']);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(full.opened.last, 'http://iptv.test/live/u/p/3.ts');
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(PlayerScreen), findsNothing);
+    expect(full.disposed, isTrue);
+    expect(find.text('3   Canal 3'), findsOneWidget);
+
+    // Abre o canal onde ficou, depois de o ecrã inteiro o largar.
+    expect(created, hasLength(3));
+    expect(created[2].opened, ['http://iptv.test/live/u/p/3.ts']);
   });
 }

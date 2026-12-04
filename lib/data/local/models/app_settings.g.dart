@@ -28,14 +28,25 @@ const AppSettingsSchema = CollectionSchema(
       name: r'directDecoding',
       type: IsarType.bool,
     ),
-    r'theme': PropertySchema(
+    r'keepDisplayRate': PropertySchema(
       id: 2,
+      name: r'keepDisplayRate',
+      type: IsarType.bool,
+    ),
+    r'playerEngine': PropertySchema(
+      id: 3,
+      name: r'playerEngine',
+      type: IsarType.byte,
+      enumMap: _AppSettingsplayerEngineEnumValueMap,
+    ),
+    r'theme': PropertySchema(
+      id: 4,
       name: r'theme',
       type: IsarType.byte,
       enumMap: _AppSettingsthemeEnumValueMap,
     ),
     r'vpnWholeDevice': PropertySchema(
-      id: 3,
+      id: 5,
       name: r'vpnWholeDevice',
       type: IsarType.bool,
     ),
@@ -73,8 +84,10 @@ void _appSettingsSerialize(
 ) {
   writer.writeByte(offsets[0], object.bufferProfile.index);
   writer.writeBool(offsets[1], object.directDecoding);
-  writer.writeByte(offsets[2], object.theme.index);
-  writer.writeBool(offsets[3], object.vpnWholeDevice);
+  writer.writeBool(offsets[2], object.keepDisplayRate);
+  writer.writeByte(offsets[3], object.playerEngine.index);
+  writer.writeByte(offsets[4], object.theme.index);
+  writer.writeBool(offsets[5], object.vpnWholeDevice);
 }
 
 AppSettings _appSettingsDeserialize(
@@ -91,10 +104,14 @@ AppSettings _appSettingsDeserialize(
       BufferProfile.fast;
   object.directDecoding = reader.readBool(offsets[1]);
   object.id = id;
+  object.keepDisplayRate = reader.readBool(offsets[2]);
+  object.playerEngine =
+      _AppSettingsplayerEngineValueEnumMap[reader.readByteOrNull(offsets[3])] ??
+      PlayerEngine.mpv;
   object.theme =
-      _AppSettingsthemeValueEnumMap[reader.readByteOrNull(offsets[2])] ??
+      _AppSettingsthemeValueEnumMap[reader.readByteOrNull(offsets[4])] ??
       ThemePreference.light;
-  object.vpnWholeDevice = reader.readBool(offsets[3]);
+  object.vpnWholeDevice = reader.readBool(offsets[5]);
   return object;
 }
 
@@ -114,10 +131,18 @@ P _appSettingsDeserializeProp<P>(
     case 1:
       return (reader.readBool(offset)) as P;
     case 2:
+      return (reader.readBool(offset)) as P;
+    case 3:
+      return (_AppSettingsplayerEngineValueEnumMap[reader.readByteOrNull(
+                offset,
+              )] ??
+              PlayerEngine.mpv)
+          as P;
+    case 4:
       return (_AppSettingsthemeValueEnumMap[reader.readByteOrNull(offset)] ??
               ThemePreference.light)
           as P;
-    case 3:
+    case 5:
       return (reader.readBool(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -133,6 +158,16 @@ const _AppSettingsbufferProfileValueEnumMap = {
   0: BufferProfile.fast,
   1: BufferProfile.normal,
   2: BufferProfile.stable,
+};
+const _AppSettingsplayerEngineEnumValueMap = {
+  'mpv': 0,
+  'exoplayer': 1,
+  'vlc': 2,
+};
+const _AppSettingsplayerEngineValueEnumMap = {
+  0: PlayerEngine.mpv,
+  1: PlayerEngine.exoplayer,
+  2: PlayerEngine.vlc,
 };
 const _AppSettingsthemeEnumValueMap = {'light': 0, 'dark': 1, 'system': 2};
 const _AppSettingsthemeValueEnumMap = {
@@ -364,6 +399,70 @@ extension AppSettingsQueryFilter
     });
   }
 
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  keepDisplayRateEqualTo(bool value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'keepDisplayRate', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  playerEngineEqualTo(PlayerEngine value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'playerEngine', value: value),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  playerEngineGreaterThan(PlayerEngine value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'playerEngine',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  playerEngineLessThan(PlayerEngine value, {bool include = false}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'playerEngine',
+          value: value,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition>
+  playerEngineBetween(
+    PlayerEngine lower,
+    PlayerEngine upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'playerEngine',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
+    });
+  }
+
   QueryBuilder<AppSettings, AppSettings, QAfterFilterCondition> themeEqualTo(
     ThemePreference value,
   ) {
@@ -465,6 +564,32 @@ extension AppSettingsQuerySortBy
     });
   }
 
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy> sortByKeepDisplayRate() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'keepDisplayRate', Sort.asc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
+  sortByKeepDisplayRateDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'keepDisplayRate', Sort.desc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy> sortByPlayerEngine() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'playerEngine', Sort.asc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
+  sortByPlayerEngineDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'playerEngine', Sort.desc);
+    });
+  }
+
   QueryBuilder<AppSettings, AppSettings, QAfterSortBy> sortByTheme() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'theme', Sort.asc);
@@ -531,6 +656,32 @@ extension AppSettingsQuerySortThenBy
     });
   }
 
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy> thenByKeepDisplayRate() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'keepDisplayRate', Sort.asc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
+  thenByKeepDisplayRateDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'keepDisplayRate', Sort.desc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy> thenByPlayerEngine() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'playerEngine', Sort.asc);
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QAfterSortBy>
+  thenByPlayerEngineDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'playerEngine', Sort.desc);
+    });
+  }
+
   QueryBuilder<AppSettings, AppSettings, QAfterSortBy> thenByTheme() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'theme', Sort.asc);
@@ -571,6 +722,19 @@ extension AppSettingsQueryWhereDistinct
     });
   }
 
+  QueryBuilder<AppSettings, AppSettings, QDistinct>
+  distinctByKeepDisplayRate() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'keepDisplayRate');
+    });
+  }
+
+  QueryBuilder<AppSettings, AppSettings, QDistinct> distinctByPlayerEngine() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'playerEngine');
+    });
+  }
+
   QueryBuilder<AppSettings, AppSettings, QDistinct> distinctByTheme() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'theme');
@@ -602,6 +766,19 @@ extension AppSettingsQueryProperty
   QueryBuilder<AppSettings, bool, QQueryOperations> directDecodingProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'directDecoding');
+    });
+  }
+
+  QueryBuilder<AppSettings, bool, QQueryOperations> keepDisplayRateProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'keepDisplayRate');
+    });
+  }
+
+  QueryBuilder<AppSettings, PlayerEngine, QQueryOperations>
+  playerEngineProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'playerEngine');
     });
   }
 

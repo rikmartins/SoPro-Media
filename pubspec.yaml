@@ -1,7 +1,7 @@
 name: iptv_app
 description: Cliente IPTV multiplataforma (Xtream Codes) focado em desempenho.
 publish_to: 'none'
-version: 0.1.13+14
+version: 0.1.14+15
 
 environment:
   # Flutter 3.47.9 (stable, 29/10/2026) traz o Dart 3.13.7.
@@ -23,10 +23,14 @@ dependencies:
   dio: ^5.11.1
   xml: ^7.1.0 # parser XMLTV em streaming (EPG)
 
-  # --- Vídeo (libmpv) ------------------------------------------------------
+  # --- Vídeo ---------------------------------------------------------------
+  # libmpv: o leitor de sempre (e o único no Windows).
   media_kit: ^1.2.6
   media_kit_video: ^2.0.1
   media_kit_libs_video: ^1.0.7
+  # Android: ExoPlayer e VLC, à escolha nas Definições.
+  video_player: ^2.14.1
+  flutter_vlc_player: ^7.4.4
 
   # --- VPN -----------------------------------------------------------------
   # Fork mantido do `wireguard_flutter` (parado desde 2024); suporta

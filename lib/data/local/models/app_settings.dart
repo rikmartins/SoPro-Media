@@ -9,6 +9,10 @@ enum BufferProfile { fast, normal, stable }
 /// instalações novas começam no escuro (ver [AppSettings.theme]).
 enum ThemePreference { light, dark, system }
 
+/// Leitor de vídeo no Android (no Windows é sempre o mpv). O primeiro é o
+/// que os registos antigos recebem.
+enum PlayerEngine { mpv, exoplayer, vlc }
+
 /// Definições do utilizador. Registo único.
 @Collection(accessor: 'settings')
 class AppSettings {
@@ -28,4 +32,12 @@ class AppSettings {
   /// imagem de volta para a memória (menos CPU e bateria). As legendas do
   /// mpv não aparecem neste modo.
   bool directDecoding = false;
+
+  /// Android TV: não mudar a frequência do ecrã para a do vídeo. Pela
+  /// negativa porque os registos antigos leem `false` (a mudança fica
+  /// ligada).
+  bool keepDisplayRate = false;
+
+  @enumerated
+  PlayerEngine playerEngine = PlayerEngine.mpv;
 }

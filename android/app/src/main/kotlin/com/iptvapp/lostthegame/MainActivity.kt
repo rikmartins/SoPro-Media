@@ -12,10 +12,12 @@ class MainActivity : FlutterActivity() {
     // VPN IKEv2: real na versão completa (src/full), vazio na da Play Store
     // (src/play).
     private val vpn = VpnBridge(this)
+    private val displayRate = DisplayRate(this)
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         vpn.attach(flutterEngine)
+        displayRate.attach(flutterEngine)
         // A versão da Play Store é um só pacote para telemóveis e TVs: a app
         // pergunta aqui, antes do runApp, se está numa TV.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sopro/device")

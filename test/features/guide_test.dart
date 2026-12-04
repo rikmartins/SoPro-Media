@@ -61,6 +61,9 @@ class _FakeSession implements PlaybackSession {
       const ColoredBox(key: Key('video'), color: Colors.black);
 
   @override
+  bool get sharesView => true;
+
+  @override
   void dispose() {}
 }
 

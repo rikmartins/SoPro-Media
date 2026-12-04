@@ -9,10 +9,15 @@ import 'package:media_kit_video/media_kit_video.dart';
 
 import '../../app/session_controller.dart';
 import '../../app/settings_controller.dart';
+import '../../core/config/app_config.dart';
 import '../../data/remote/xtream/xtream_api.dart';
 import '../../data/sources/source_client.dart';
+import '../../data/local/models/app_settings.dart';
 import '../../data/sources/source_exception.dart';
 import 'buffer_profiles.dart';
+import 'display_rate.dart';
+import 'engines/exo_session.dart';
+import 'engines/vlc_session.dart';
 
 /// Um player (libmpv + textura de vídeo) e o estado que a UI lê dele.
 ///
@@ -47,9 +52,14 @@ abstract class PlaybackSession {
   /// pronto para o próximo [open].
   Future<void> stop();
 
-  /// O vídeo, para pôr na árvore. Pode estar em mais de um sítio ao mesmo
-  /// tempo (a textura é a mesma).
+  /// O vídeo, para pôr na árvore.
   Widget video({bool controls = false});
+
+  /// O vídeo pode estar em mais de um sítio ao mesmo tempo (mpv: a textura
+  /// é a mesma), e o ecrã inteiro continua o stream da pré-visualização.
+  /// Os leitores do Android desenham numa vista nativa, que só pode estar
+  /// num sítio: o ecrã inteiro abre o canal outra vez.
+  bool get sharesView;
 
   void dispose();
 }
@@ -60,9 +70,29 @@ typedef PlaybackSessionFactory = PlaybackSession Function({required bool live});
 final playbackSessionFactoryProvider = Provider<PlaybackSessionFactory>((ref) {
   return ({required bool live}) {
     final settings = ref.read(settingsProvider);
+    if (Platform.isAndroid) {
+      switch (settings.playerEngine) {
+        case PlayerEngine.mpv:
+          break;
+        case PlayerEngine.exoplayer:
+          return ExoPlaybackSession();
+        case PlayerEngine.vlc:
+          return VlcPlaybackSession(
+            cacheMillis: settings.bufferProfile.cacheSeconds * 1000,
+          );
+      }
+    }
     return MpvPlaybackSession(
       settings.bufferProfile.mpvProperties(live: live),
       directDecoding: settings.directDecoding && Platform.isAndroid,
+      onVideoFps: Platform.isAndroid
+          ? (fps) => displayRate.videoFps(
+              fps,
+              // Lido a cada vídeo: mudar a definição vale logo.
+              switchMode:
+                  isAndroidTv && !ref.read(settingsProvider).keepDisplayRate,
+            )
+          : null,
     );
   };
 });
@@ -124,9 +154,13 @@ class MpvPlaybackSession implements PlaybackSession {
   /// superfície do vídeo (sem copiar cada imagem de volta para a memória).
   /// Por omissão o media_kit usa `hwdec=auto-safe` com `vo=gpu`, que também
   /// descodifica na placa mas copia as imagens.
+  ///
+  /// [onVideoFps]: imagens por segundo de cada vídeo que abre (ver
+  /// `DisplayRate`).
   MpvPlaybackSession(
     Map<String, String> mpvProperties, {
     bool directDecoding = false,
+    void Function(double fps)? onVideoFps,
   }) {
     // Antes do primeiro open, para a saída de vídeo já estar ligada.
     _controller = VideoController(
@@ -141,6 +175,18 @@ class MpvPlaybackSession implements PlaybackSession {
     _configured = _applyProperties(mpvProperties);
     _errors = _player.stream.error.listen(_onPlayerError);
     _positions = _player.stream.position.listen(_onPosition);
+    if (onVideoFps != null) _watchFps(onVideoFps).ignore();
+  }
+
+  /// O mpv avisa quando muda (a cada canal ou filme que abre).
+  Future<void> _watchFps(void Function(double fps) onVideoFps) async {
+    await _configured;
+    final native = _player.platform;
+    if (native is! NativePlayer) return;
+    await native.observeProperty('container-fps', (value) async {
+      final fps = double.tryParse(value);
+      if (fps != null) onVideoFps(fps);
+    });
   }
 
   /// Vídeo que avançou isto depois de um erro recuperou sozinho.
@@ -301,6 +347,9 @@ class MpvPlaybackSession implements PlaybackSession {
       // null = sem controlos (o `NoVideoControls` do media_kit é um
       // `const ... = null` sem tipo, que o strict-casts rejeita).
       : Video(controller: _controller, controls: null);
+
+  @override
+  bool get sharesView => true;
 
   @override
   void dispose() {

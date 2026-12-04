@@ -33,6 +33,14 @@ extension BufferProfileMpv on BufferProfile {
           'velocidade e ao traffic shaping das operadoras.',
   };
 
+  /// Quanto juntar antes de começar, nos leitores que só têm este número
+  /// (o VLC).
+  int get cacheSeconds => switch (this) {
+    BufferProfile.fast => 2,
+    BufferProfile.normal => 5,
+    BufferProfile.stable => 15,
+  };
+
   Map<String, String> mpvProperties({required bool live}) {
     final (:pauseWait, :cacheSecs, :maxBytes, :timeout, :reconnectDelay) =
         switch (this) {

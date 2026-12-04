@@ -23,6 +23,7 @@ class PlayerScreen extends ConsumerStatefulWidget {
     required List<int> this.channelIds,
     required this.initialIndex,
     this.session,
+    this.onChannelChanged,
   }) : vodTitle = null,
        vodRequest = null,
        vodStart = null;
@@ -38,7 +39,8 @@ class PlayerScreen extends ConsumerStatefulWidget {
        vodTitle = title,
        vodRequest = request,
        vodStart = start,
-       session = null;
+       session = null,
+       onChannelChanged = null;
 
   final List<int>? channelIds;
   final int initialIndex;
@@ -48,6 +50,9 @@ class PlayerScreen extends ConsumerStatefulWidget {
 
   /// Sessão de quem abriu o ecrã (a pré-visualização da TV em direto).
   final PlaybackSession? session;
+
+  /// Direto: o canal para onde foi no zapping.
+  final ValueChanged<int>? onChannelChanged;
 
   bool get isLive => channelIds != null;
 
@@ -144,6 +149,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     final ids = widget.channelIds;
     if (ids == null || ids.length < 2) return;
     setState(() => _index = (_index + delta) % ids.length);
+    widget.onChannelChanged?.call(ids[_index]);
     _showOsd();
     _zapTimer?.cancel();
     final now = DateTime.now();
