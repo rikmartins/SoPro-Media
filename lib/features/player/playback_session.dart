@@ -61,6 +61,10 @@ abstract class PlaybackSession {
   /// num sítio: o ecrã inteiro abre o canal outra vez.
   bool get sharesView;
 
+  /// Estado do leitor numa linha (leitor, estado, resolução, posição), para
+  /// perceber o que se passa quando o vídeo não aparece. Null no mpv.
+  ValueListenable<String?> get engineInfo;
+
   void dispose();
 }
 
@@ -352,6 +356,9 @@ class MpvPlaybackSession implements PlaybackSession {
   bool get sharesView => true;
 
   @override
+  ValueListenable<String?> get engineInfo => const _NoInfo();
+
+  @override
   void dispose() {
     _endReport();
     _errors.cancel();
@@ -360,4 +367,17 @@ class MpvPlaybackSession implements PlaybackSession {
     _liveChannel.dispose();
     _error.dispose();
   }
+}
+
+class _NoInfo implements ValueListenable<String?> {
+  const _NoInfo();
+
+  @override
+  String? get value => null;
+
+  @override
+  void addListener(VoidCallback listener) {}
+
+  @override
+  void removeListener(VoidCallback listener) {}
 }

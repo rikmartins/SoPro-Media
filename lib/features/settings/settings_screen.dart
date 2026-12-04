@@ -153,10 +153,10 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 if (isAndroidTv && !mpv)
                   const SettingsHint(
-                    'Para os canais a 25 ou 50 imagens por segundo ficarem '
-                    'fluidos, a box deve pôr a TV a 50 Hz: nas definições da '
-                    'box (Ecrã e som), põe "Corresponder à taxa de '
-                    'fotogramas" em "Sempre".',
+                    'Este leitor não muda a frequência da TV. Se o movimento '
+                    'der saltos nos canais a 25 ou 50 imagens por segundo, '
+                    'põe a box a 50 Hz nas definições de ecrã (resolução '
+                    'com 50 Hz).',
                   ),
               ],
               // A Play Store só aceita VPN em apps que são uma VPN.

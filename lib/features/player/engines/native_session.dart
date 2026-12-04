@@ -24,6 +24,7 @@ abstract class NativeEngineSession implements PlaybackSession, VodPlayback {
   final _error = ValueNotifier<String?>(null);
   final _bufferingEvents = StreamController<bool>.broadcast();
   final _status = ValueNotifier(const VodStatus());
+  final _info = ValueNotifier<String?>(null);
   bool _buffering = false;
   bool _disposed = false;
 
@@ -44,6 +45,9 @@ abstract class NativeEngineSession implements PlaybackSession, VodPlayback {
 
   @override
   bool get sharesView => false;
+
+  @override
+  ValueListenable<String?> get engineInfo => _info;
 
   bool get disposed => _disposed;
 
@@ -76,6 +80,11 @@ abstract class NativeEngineSession implements PlaybackSession, VodPlayback {
   }
 
   @protected
+  void setInfo(String info) {
+    if (!_disposed) _info.value = info;
+  }
+
+  @protected
   void setStatus(VodStatus status) {
     if (!_disposed) _status.value = status;
   }
@@ -91,6 +100,7 @@ abstract class NativeEngineSession implements PlaybackSession, VodPlayback {
     _error.value = null;
     _liveChannel.value = liveChannelId;
     _status.value = const VodStatus();
+    _info.value = null;
     setBuffering(true);
     _startReport(reporter, start ?? Duration.zero);
     try {
@@ -132,6 +142,7 @@ abstract class NativeEngineSession implements PlaybackSession, VodPlayback {
     _liveChannel.dispose();
     _error.dispose();
     _status.dispose();
+    _info.dispose();
     _bufferingEvents.close();
   }
 

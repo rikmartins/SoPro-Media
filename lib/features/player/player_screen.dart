@@ -244,6 +244,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
               ),
             ),
           ),
+          if (_osdVisible)
+            Align(
+              alignment: Alignment.topRight,
+              child: _EngineInfo(session: _session),
+            ),
         ],
       ),
     );
@@ -274,7 +279,41 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
             ),
           ),
         ),
+        Align(
+          alignment: Alignment.topRight,
+          child: _EngineInfo(session: _session),
+        ),
       ],
+    );
+  }
+}
+
+/// O estado do ExoPlayer ou do VLC numa linha (no mpv, nada).
+class _EngineInfo extends StatelessWidget {
+  const _EngineInfo({required this.session});
+
+  final PlaybackSession session;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<String?>(
+      valueListenable: session.engineInfo,
+      builder: (context, info, _) {
+        if (info == null) return const SizedBox.shrink();
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Text(
+              info,
+              style: const TextStyle(
+                color: Colors.white70,
+                fontSize: 12,
+                shadows: [Shadow(blurRadius: 4)],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -79,6 +79,9 @@ class _FakeSession implements PlaybackSession {
       const ColoredBox(key: Key('video'), color: Colors.black);
 
   @override
+  ValueListenable<String?> get engineInfo => ValueNotifier(null);
+
+  @override
   void dispose() => disposed = true;
 }
 

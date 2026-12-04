@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../../core/utils/time_format.dart';
 import '../widgets/vod_controls.dart';
 import 'native_session.dart';
 
 /// ExoPlayer, o leitor do próprio Android (o da maioria das apps de IPTV).
 ///
-/// Numa `SurfaceView` (vista nativa): o vídeo vai do descodificador para o
-/// ecrã pelo caminho do sistema, que desentrelaça em hardware e avisa o
-/// Android do ritmo das imagens.
+/// Descodifica no MediaCodec (que nas boxes Amlogic também desentrelaça) e
+/// entrega as imagens numa textura do Flutter. A vista nativa
+/// (`VideoViewType.platformView`) não serve: o próprio plugin desaconselha-a
+/// no Android, e nos telemóveis o vídeo não aparecia. Como textura, o mesmo
+/// vídeo pode estar na pré-visualização e no ecrã inteiro.
 ///
 /// Um controlador por stream: o `video_player` não troca de URL.
 class ExoPlaybackSession extends NativeEngineSession {
@@ -17,6 +20,9 @@ class ExoPlaybackSession extends NativeEngineSession {
   /// Sobe a cada stream: o que estava a abrir quando outro foi pedido já
   /// não conta.
   int _generation = 0;
+
+  @override
+  bool get sharesView => true;
 
   @override
   Future<void> load(String url, {Duration? start}) async {
@@ -28,7 +34,6 @@ class ExoPlaybackSession extends NativeEngineSession {
     final controller = VideoPlayerController.networkUrl(
       Uri.parse(url),
       httpHeaders: NativeEngineSession.headers,
-      viewType: VideoViewType.platformView,
     );
     controller.addListener(() => _onValue(controller));
     _controller.value = controller;
@@ -43,6 +48,17 @@ class ExoPlaybackSession extends NativeEngineSession {
   void _onValue(VideoPlayerController controller) {
     if (controller != _controller.value) return;
     final value = controller.value;
+    setInfo(
+      [
+        'ExoPlayer',
+        value.isInitialized ? 'iniciado' : 'a iniciar',
+        if (value.isBuffering) 'a carregar',
+        if (value.isPlaying) 'a tocar',
+        if (value.size.width > 0)
+          '${value.size.width.round()}×${value.size.height.round()}',
+        formatPosition(value.position),
+      ].join(' · '),
+    );
     if (value.hasError) {
       setError(value.errorDescription ?? 'Erro do ExoPlayer');
       return;

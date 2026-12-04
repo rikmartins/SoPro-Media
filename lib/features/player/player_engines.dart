@@ -12,8 +12,8 @@ extension PlayerEngineText on PlayerEngine {
       'O leitor da app. Muda a frequência do ecrã para a do vídeo, mas não '
           'desentrelaça (canais 1080i, como a Sport TV Full HD).',
     PlayerEngine.exoplayer =>
-      'O leitor do Android, o da maioria das apps de IPTV. O vídeo vai da '
-          'placa para o ecrã pelo caminho do sistema, que desentrelaça.',
+      'O leitor do Android, o da maioria das apps de IPTV. Descodifica na '
+          'placa, que nas TV boxes também desentrelaça.',
     PlayerEngine.vlc =>
       'Abre quase tudo e desentrelaça. A pré-visualização fecha ao abrir o '
           'ecrã inteiro (o canal volta a abrir).',

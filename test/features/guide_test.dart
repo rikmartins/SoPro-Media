@@ -64,6 +64,9 @@ class _FakeSession implements PlaybackSession {
   bool get sharesView => true;
 
   @override
+  ValueListenable<String?> get engineInfo => ValueNotifier(null);
+
+  @override
   void dispose() {}
 }
 

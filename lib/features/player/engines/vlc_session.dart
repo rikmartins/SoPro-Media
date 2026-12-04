@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_vlc_player/flutter_vlc_player.dart';
 
 import '../../../data/remote/xtream/xtream_api.dart';
+import '../../../core/utils/time_format.dart';
 import '../widgets/vod_controls.dart';
 import 'native_session.dart';
 
@@ -74,8 +75,21 @@ class VlcPlaybackSession extends NativeEngineSession {
 
   void _onValue(VlcPlayerController controller) {
     final value = controller.value;
+    setInfo(
+      [
+        'VLC',
+        value.playingState.name,
+        value.isInitialized ? 'iniciado' : 'a iniciar',
+        if (value.size.width > 0)
+          '${value.size.width.round()}×${value.size.height.round()}',
+        formatPosition(value.position),
+        'buffer ${value.bufferPercent.round()}%',
+      ].join(' · '),
+    );
     if (value.hasError) {
-      setError('O VLC não conseguiu abrir o stream');
+      setError(
+        'O VLC não conseguiu abrir o stream (${value.errorDescription})',
+      );
       return;
     }
     final state = value.playingState;
