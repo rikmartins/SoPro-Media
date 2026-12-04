@@ -55,15 +55,11 @@ android {
     //   flutter build appbundle --flavor play
     flavorDimensions += "device"
     productFlavors {
-        // O APK só leva o Flutter para ARM (--target-platform no CI): as
-        // bibliotecas x86 do libmpv e do VLC eram peso morto.
         create("mobile") {
             dimension = "device"
-            ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
         }
         create("tv") {
             dimension = "device"
-            ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
         }
         create("play") {
             dimension = "device"
@@ -116,6 +112,23 @@ android {
             } else {
                 signingConfigs.getByName("debug")
             }
+        }
+    }
+}
+
+// APKs do GitHub (mobile e tv), descarregados pelo atualizador da app:
+// * Só ARM: o CI compila o Flutter só para ARM (--target-platform), por isso
+//   as bibliotecas x86 do libmpv, do VLC e do WireGuard eram peso morto (um
+//   `ndk.abiFilters` no flavor não chega: o plugin do Flutter junta-lhe o
+//   x86_64).
+// * Bibliotecas nativas comprimidas: o libVLC sozinho tem ~40 MB por
+//   arquitetura. O APK fica com cerca de metade; o Android extrai-as ao
+//   instalar. A Play Store (flavor play) trata disto sozinha.
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        if (variant.flavorName != "play") {
+            variant.packaging.jniLibs.excludes.addAll(listOf("lib/x86/**", "lib/x86_64/**"))
+            variant.packaging.jniLibs.useLegacyPackaging.set(true)
         }
     }
 }
