@@ -13,11 +13,13 @@ class MainActivity : FlutterActivity() {
     // (src/play).
     private val vpn = VpnBridge(this)
     private val displayRate = DisplayRate(this)
+    private val vlc = VlcBridge(this)
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         vpn.attach(flutterEngine)
         displayRate.attach(flutterEngine)
+        vlc.attach(flutterEngine)
         // A versão da Play Store é um só pacote para telemóveis e TVs: a app
         // pergunta aqui, antes do runApp, se está numa TV.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sopro/device")

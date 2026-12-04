@@ -14,8 +14,6 @@ extension PlayerEngineText on PlayerEngine {
     PlayerEngine.exoplayer =>
       'O leitor do Android, o da maioria das apps de IPTV. Descodifica na '
           'placa, que nas TV boxes também desentrelaça.',
-    PlayerEngine.vlc =>
-      'Abre quase tudo e desentrelaça. A pré-visualização fecha ao abrir o '
-          'ecrã inteiro (o canal volta a abrir).',
+    PlayerEngine.vlc => 'Abre quase tudo e desentrelaça os canais 1080i.',
   };
 }

@@ -90,7 +90,8 @@ android {
         }
     }
 
-    // O libmpv (media_kit) e o libVLC trazem os dois a libc++ do NDK.
+    // Se outra biblioteca nativa também trouxer a libc++ do NDK (o libVLC
+    // traz), fica uma.
     packaging {
         jniLibs {
             pickFirsts += "lib/**/libc++_shared.so"
@@ -131,6 +132,11 @@ androidComponents {
             variant.packaging.jniLibs.useLegacyPackaging.set(true)
         }
     }
+}
+
+dependencies {
+    // O leitor VLC (ver VlcBridge.kt).
+    implementation("org.videolan.android:libvlc-all:3.6.3")
 }
 
 kotlin {
